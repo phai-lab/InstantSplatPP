@@ -4,6 +4,7 @@
 # --------------------------------------------------------
 # MASt3R model class
 # --------------------------------------------------------
+import argparse
 import torch
 import torch.nn.functional as F
 import os
@@ -21,6 +22,8 @@ inf = float('inf')
 def load_model(model_path, device, verbose=True):
     if verbose:
         print('... loading model from', model_path)
+    if hasattr(torch.serialization, "add_safe_globals"):  # torch >= 2.4 defaults to weights_only=True
+        torch.serialization.add_safe_globals([argparse.Namespace])
     ckpt = torch.load(model_path, map_location='cpu')
     args = ckpt['args'].model.replace("ManyAR_PatchEmbed", "PatchEmbedDust3R")
     if 'landscape_only' not in args:

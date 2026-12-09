@@ -130,6 +130,34 @@ pip install -v --no-build-isolation ./submodules/diff-gaussian-rasterization
 pip install -v --no-build-isolation ./submodules/fused-ssim
 ```
 
+### macOS (Apple Silicon, no CUDA)
+
+The CUDA submodules (steps 4–5) don't build on macOS. On Apple Silicon you can still run
+the geometry initialization (`init_geo.py`, MASt3R on the GPU via MPS), export it as a
+COLMAP dataset, and train the splat with [spirula-studio](https://github.com/harry7557558/spirula-studio)
+(Vulkan/Metal). `train.py` / `render.py` are not used, so there is **no joint pose
+refinement and no rendered video**.
+
+```bash
+conda create -n instantsplatPP python=3.10.13 -y
+conda activate instantsplatPP
+pip install torch torchvision            # MPS-enabled build
+pip install -r requirements.txt
+pip uninstall -y numpy opencv-python
+pip install "numpy<2" "opencv-python<4.12" "plyfile<1.1"
+
+# the pip scipy wheel can fail to load on recent macOS; use conda-forge's
+pip uninstall -y scipy && conda install -c conda-forge scipy "numpy<2" -y
+
+# pip torch bundles its own libomp, conda-forge brings another: load only one
+T=$(python -c "import torch,os;print(os.path.dirname(torch.__file__))")/lib
+mv $T/libomp.dylib $T/libomp.dylib.bak && ln -s $CONDA_PREFIX/lib/libomp.dylib $T/libomp.dylib
+
+conda env config vars set PYTORCH_ENABLE_MPS_FALLBACK=1
+```
+
+Skip steps 4–5. Build spirula-studio by following its README.
+
 ---
 
 ## Usage
@@ -154,6 +182,10 @@ bash scripts/run_eval.sh
 
 # Run with prior models (e.g., VGGT / MapAnything)
 bash scripts/run_all_prior_model.bash
+
+# macOS / Apple Silicon: geometry init on MPS -> COLMAP export -> spirula training
+# (args: scene dir, n_views, iterations; set SPIRULA=/path/to/spirula if it isn't at ../spirula-studio/build/spirula)
+bash scripts/run_infer_mac.sh assets/sora/Art 3 1000
 ```
 
 ---
