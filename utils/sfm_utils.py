@@ -226,8 +226,15 @@ def save_extrinsic(sparse_path, extrinsics_w2c, img_files, image_suffix):
 
 def save_intrinsics(sparse_path, focals, org_imgs_shape, imgs_shape, save_focals=False):
     org_width, org_height = org_imgs_shape
-    scale_factor_x = org_width / imgs_shape[2]
-    scale_factor_y = org_height / imgs_shape[1]
+    # load_images keeps the aspect ratio when it resizes, then centre-crops, so pixels
+    # stay square and one scale is right for both axes. Scaling x and y apart
+    # stretches fy (by 4/3 for square inputs, which are cropped to 4:3).
+    # size=224: the short side is resized to 224, then cropped square.
+    # size=512: the long side is resized to 512 and stays whole after the crop.
+    if imgs_shape[1] == imgs_shape[2]:
+        scale_factor_x = scale_factor_y = min(org_width, org_height) / imgs_shape[1]
+    else:
+        scale_factor_x = scale_factor_y = max(org_width, org_height) / max(imgs_shape[1], imgs_shape[2])
     cameras_bin_file = sparse_path / 'cameras.bin'
     cameras_txt_file = sparse_path / 'cameras.txt'
 
